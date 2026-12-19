@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qualidade do sono – MVP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f5f9; margin: 0; color: #1f2933; }
+    main { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+    p.sub { color: #52606d; margin-top: 0; }
+    form { background: #fff; padding: 1.5rem; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.1);
+           display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    label { display: flex; flex-direction: column; font-size: .9rem; gap: .3rem; }
+    input, select { padding: .55rem; border: 1px solid #cbd2d9; border-radius: 6px; font-size: 1rem; background: #fff; }
+    button { grid-column: 1 / -1; padding: .8rem; font-size: 1rem; border: 0; border-radius: 8px;
+             background: #2563eb; color: #fff; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    #resultado { margin-top: 1.5rem; padding: 1.2rem; border-radius: 12px; display: none; font-size: 1.05rem; }
+    .bom { background: #e3f9e5; border: 1px solid #7bc47f; }
+    .regular { background: #fff3c4; border: 1px solid #e0b100; }
+    .erro { background: #ffe3e3; border: 1px solid #e66a6a; }
+    small { color: #52606d; display: block; margin-top: .5rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Previsão da qualidade do sono</h1>
+  <p class="sub">Informe o perfil da pessoa e o modelo de machine learning indicará se a qualidade do sono tende a ser boa.
+    O modelo foi treinado com pessoas de 27 a 59 anos.</p>
+
+  <form id="formulario">
+    {% for name, f in fields.items() %}
+    <label>{{ f.label }}
+      {% if f.kind == "choice" %}
+      <select name="{{ name }}" required>
+        <option value="" disabled selected>Selecione</option>
+        {% for value, text in f.options.items() %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+      </select>
+      {% else %}
+      <input name="{{ name }}" type="number" required min="{{ f.min }}" max="{{ f.max }}"
+             step="{{ '1' if f.kind == 'int' else 'any' }}">
+      {% endif %}
+    </label>
+    {% endfor %}
+    <button type="submit">Classificar</button>
+  </form>
+
+  <div id="resultado" role="status"></div>
+</main>
+
+<script>
+  const form = document.getElementById("formulario");
+  const resultado = document.getElementById("resultado");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const payload = Object.fromEntries(new FormData(form).entries());
+    resultado.style.display = "block";
+    resultado.className = "";
+    resultado.textContent = "Calculando...";
+    try {
+      const resp = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        resultado.className = "erro";
+        resultado.textContent = (data.errors || ["Erro inesperado."]).join(" | ");
+        return;
+      }
+      resultado.className = data.predicted_class === 1 ? "bom" : "regular";
+      resultado.innerHTML = `<strong>${data.label}</strong><br>Confiança do modelo: ${(data.probability * 100).toFixed(1)}%` +
+        `<small>Ferramenta acadêmica de apoio ao bem-estar. Não substitui avaliação profissional.</small>`;
+    } catch (e) {
+      resultado.className = "erro";
+      resultado.textContent = "Não foi possível contactar o servidor.";
+    }
+  });
+</script>
+</body>
+</html>
