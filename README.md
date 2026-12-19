@@ -17,9 +17,9 @@ app/
 data/Sleep_health_and_lifestyle_dataset.csv   # dataset (o notebook o carrega por URL)
 ```
 
-## Configuração antes de entregar
+## Fonte dos dados
 
-No notebook, na célula de configuração, troque `SEU_USUARIO` e `SEU_REPOSITORIO` em `DATA_URL` pelo caminho do seu repositório público no GitHub. O dataset é carregado por essa URL (versão *raw*), e a cópia local só é usada se a URL falhar.
+O notebook já aponta para o repositório `rRafaelGomes/MVP-Qualidade-Sono` em `DATA_URL`. O dataset é carregado por essa URL (versão *raw*), e a cópia local só é usada se a URL falhar.
 
 ## 1. Notebook (Google Colab)
 
